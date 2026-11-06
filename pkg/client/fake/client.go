@@ -11,6 +11,7 @@ import (
 	"reflect"
 	"sync"
 
+	api "github.com/SlinkyProject/slurm-client/api/v0045"
 	"github.com/SlinkyProject/slurm-client/pkg/client"
 	"github.com/SlinkyProject/slurm-client/pkg/client/interceptor"
 	"github.com/SlinkyProject/slurm-client/pkg/client/token"
@@ -235,4 +236,23 @@ func copyInto(dst, src object.Object) {
 
 func (c *fakeClient) Versioned() client.VersionedClients {
 	return client.VersionedClients{}
+}
+
+// RequeueJob acknowledges a requeue for an existing v0045 job without simulating Slurm scheduling.
+// Use WithInterceptorFuncs to model requeue state changes or failures.
+func (c *fakeClient) RequeueJob(ctx context.Context, job *api.V0045JobInfo, opts ...client.RequeueOption) error {
+	if job == nil || job.JobId == nil || *job.JobId <= 0 {
+		return errors.New("requeue requires a positive job ID")
+	}
+	if _, ok := c.cache[job.GetType()][job.GetKey()]; !ok {
+		return apierrors.ErrNotFound
+	}
+	options := (&client.RequeueOptions{}).ApplyOptions(opts)
+	if options.SpecialExit && !options.Hold {
+		return errors.New("SpecialExit requires Hold")
+	}
+	if options.SkipReadAfterRequeue {
+		return nil
+	}
+	return c.Get(ctx, job.GetKey(), job)
 }

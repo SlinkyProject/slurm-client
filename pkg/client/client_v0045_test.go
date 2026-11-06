@@ -189,6 +189,33 @@ var _ = Describe("Client v0045", func() {
 			}, SpecTimeout(testTimeout))
 		})
 
+		Context("Requeue", func() {
+			It("should requeue a running job and hold it", func(ctx SpecContext) {
+				job := &api.V0045JobInfo{}
+				submit := req
+				desc := *req.Job
+				desc.Hold = ptr.To(false)
+				desc.Script = ptr.To("#!/usr/bin/sh\nsleep 300")
+				submit.Job = &desc
+				Expect(cl.Create(ctx, job, submit)).To(Succeed())
+				defer func() { _ = cl.Delete(context.Background(), job) }()
+
+				Eventually(func(g Gomega) {
+					g.Expect(cl.Get(ctx, job.GetKey(), job, &GetOptions{SkipCache: true})).To(Succeed())
+					g.Expect(ptr.Deref(job.JobState, nil)).To(ContainElement(api.V0045JobInfoJobStateRUNNING))
+				}, testTimeout, time.Second).Should(Succeed())
+
+				Expect(cl.RequeueJob(ctx, job, &RequeueOptions{Hold: true, SkipReadAfterRequeue: true})).To(Succeed())
+				Eventually(func(g Gomega) {
+					g.Expect(cl.Get(ctx, job.GetKey(), job, &GetOptions{SkipCache: true})).To(Succeed())
+					g.Expect(ptr.Deref(job.JobState, nil)).To(ContainElement(api.V0045JobInfoJobStatePENDING))
+					g.Expect(ptr.Deref(job.RestartCnt, 0)).To(Equal(int32(1)))
+					g.Expect(job.Priority).NotTo(BeNil())
+					g.Expect(ptr.Deref(job.Priority.Number, 1)).To(BeZero())
+				}, testTimeout, time.Second).Should(Succeed())
+			}, SpecTimeout(2*testTimeout))
+		})
+
 		Context("Delete", func() {
 			It("should fail if the object does not exist", func(ctx SpecContext) {
 				By("deleting the object")
