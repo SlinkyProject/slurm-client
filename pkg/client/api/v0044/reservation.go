@@ -8,6 +8,8 @@ import (
 	"errors"
 	"net/http"
 
+	"k8s.io/utils/ptr"
+
 	api "github.com/SlinkyProject/slurm-client/api/v0044"
 	apierrors "github.com/SlinkyProject/slurm-client/pkg/errors"
 )
@@ -29,6 +31,14 @@ func (c *SlurmClient) CreateReservationInfo(ctx context.Context, req any) (strin
 		return "", errors.New("expected req to be V0044ReservationDescMsg")
 	}
 
+	// Slurm rejects a nil name with HTTP 422. For an empty name it creates the
+	// reservation under a generated name but still returns "" in the response,
+	// so the caller would have no way to find it.
+	name := ptr.Deref(r.Name, "")
+	if name == "" {
+		return "", errors.New("reservation name is required")
+	}
+
 	body := api.SlurmV0044PostReservationJSONRequestBody(r)
 	res, err := c.SlurmV0044PostReservationWithResponse(ctx, body)
 	if err != nil {
@@ -43,7 +53,7 @@ func (c *SlurmClient) CreateReservationInfo(ctx context.Context, req any) (strin
 		return "", errors.Join(errs...)
 	}
 
-	return *r.Name, nil
+	return name, nil
 }
 
 // DeleteReservationInfo implements ClientInterface

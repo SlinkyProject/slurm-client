@@ -294,6 +294,42 @@ func TestSlurmClient_CreateReservationInfo(t *testing.T) {
 			want:    "slurm",
 		},
 		{
+			name: "nil name",
+			fields: fields{
+				ClientWithResponsesInterface: fake.NewFakeClientBuilder().
+					WithInterceptorFuncs(interceptor.Funcs{
+						SlurmV0044PostReservationWithResponse: func(ctx context.Context, body api.SlurmV0044PostReservationJSONRequestBody, reqEditors ...api.RequestEditorFn) (*api.SlurmV0044PostReservationResponse, error) {
+							t.Error("reservation must not be created without a name")
+							return nil, errors.New("unexpected request")
+						},
+					}).
+					Build(),
+			},
+			args: args{
+				ctx: context.Background(),
+			},
+			req:     api.V0044ReservationDescMsg{},
+			wantErr: true,
+		},
+		{
+			name: "empty name",
+			fields: fields{
+				ClientWithResponsesInterface: fake.NewFakeClientBuilder().
+					WithInterceptorFuncs(interceptor.Funcs{
+						SlurmV0044PostReservationWithResponse: func(ctx context.Context, body api.SlurmV0044PostReservationJSONRequestBody, reqEditors ...api.RequestEditorFn) (*api.SlurmV0044PostReservationResponse, error) {
+							t.Error("reservation must not be created without a name")
+							return nil, errors.New("unexpected request")
+						},
+					}).
+					Build(),
+			},
+			args: args{
+				ctx: context.Background(),
+			},
+			req:     api.V0044ReservationDescMsg{Name: ptr.To("")},
+			wantErr: true,
+		},
+		{
 			name: "invalid type provided",
 			fields: fields{
 				ClientWithResponsesInterface: fake.NewFakeClient(),
