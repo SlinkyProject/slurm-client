@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/SlinkyProject/slurm-client/pkg/cache"
@@ -20,7 +21,7 @@ var _ client.InformerCache = &fakeInformer{}
 type fakeInformer struct {
 	mu         sync.RWMutex
 	indexes    map[string]client.IndexFunc
-	started    bool
+	started    atomic.Bool
 	reader     client.Reader
 	objectType object.ObjectType
 	syncPeriod time.Duration
@@ -122,14 +123,14 @@ func (f *fakeInformer) List(ctx context.Context, list object.ObjectList, opts ..
 
 // Run implements [client.InformerCache].
 func (f *fakeInformer) Run(stopCh <-chan struct{}) {
-	f.started = true
+	f.started.Store(true)
 	<-stopCh
-	f.started = false
+	f.started.Store(false)
 }
 
 // HasStarted implements [client.InformerCache].
 func (f *fakeInformer) HasStarted() bool {
-	return f.started
+	return f.started.Load()
 }
 
 // HasSynced implements [client.InformerCache].
