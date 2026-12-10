@@ -15,6 +15,7 @@ import (
 	"k8s.io/utils/ptr"
 
 	api "github.com/SlinkyProject/slurm-client/api/v0044"
+	apiv0045 "github.com/SlinkyProject/slurm-client/api/v0045"
 	"github.com/SlinkyProject/slurm-client/pkg/cache"
 	"github.com/SlinkyProject/slurm-client/pkg/client/token"
 	"github.com/SlinkyProject/slurm-client/pkg/event"
@@ -736,6 +737,10 @@ func TestInformerGetRefreshCacheSerializesPerKey(t *testing.T) {
 }
 
 type emptyClient struct{}
+
+func (f *emptyClient) RequeueJob(ctx context.Context, job *apiv0045.V0045JobInfo, opts ...RequeueOption) error {
+	return nil
+}
 
 // Create implements Client.
 func (f *emptyClient) Create(ctx context.Context, obj object.Object, req any, opts ...CreateOption) error {
