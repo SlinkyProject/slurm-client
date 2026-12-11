@@ -10,7 +10,6 @@ import (
 	. "github.com/onsi/gomega"
 
 	v0042 "github.com/SlinkyProject/slurm-client/api/v0042"
-	v0045 "github.com/SlinkyProject/slurm-client/api/v0045"
 	"github.com/SlinkyProject/slurm-client/pkg/client"
 	"github.com/SlinkyProject/slurm-client/pkg/client/token"
 	"github.com/SlinkyProject/slurm-client/pkg/object"
@@ -280,10 +279,6 @@ var _ = Describe("NewClient", func() {
 ////////////////////////////////////////////////////////////////////////////////
 
 type emptyClient struct{}
-
-func (e *emptyClient) RequeueJob(ctx context.Context, job *v0045.V0045JobInfo, opts ...client.RequeueOption) error {
-	return nil
-}
 
 // Create implements client.Client.
 func (e *emptyClient) Create(ctx context.Context, obj object.Object, req any, opts ...client.CreateOption) error {
