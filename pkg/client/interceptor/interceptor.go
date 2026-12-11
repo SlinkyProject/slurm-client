@@ -6,7 +6,6 @@ package interceptor
 import (
 	"context"
 
-	apiv0045 "github.com/SlinkyProject/slurm-client/api/v0045"
 	"github.com/SlinkyProject/slurm-client/pkg/client"
 	"github.com/SlinkyProject/slurm-client/pkg/client/token"
 	"github.com/SlinkyProject/slurm-client/pkg/object"
@@ -14,7 +13,6 @@ import (
 
 // Funcs contains functions that are called instead of the underlying client's methods.
 type Funcs struct {
-	RequeueJob       func(ctx context.Context, job *apiv0045.V0045JobInfo, opts ...client.RequeueOption) error
 	Get              func(ctx context.Context, key object.ObjectKey, obj object.Object, opts ...client.GetOption) error
 	List             func(ctx context.Context, list object.ObjectList, opts ...client.ListOption) error
 	Create           func(ctx context.Context, obj object.Object, req any, opts ...client.CreateOption) error
@@ -135,10 +133,3 @@ func (c *interceptor) Versioned() client.VersionedClients {
 }
 
 var _ client.Client = &interceptor{}
-
-func (c *interceptor) RequeueJob(ctx context.Context, job *apiv0045.V0045JobInfo, opts ...client.RequeueOption) error {
-	if c.funcs.RequeueJob != nil {
-		return c.funcs.RequeueJob(ctx, job, opts...)
-	}
-	return c.client.RequeueJob(ctx, job, opts...)
-}

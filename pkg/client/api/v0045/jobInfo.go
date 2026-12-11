@@ -6,7 +6,6 @@ package v0045
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/http"
 
 	"k8s.io/utils/ptr"
@@ -16,7 +15,6 @@ import (
 )
 
 type JobInfoInterface interface {
-	RequeueJobInfo(ctx context.Context, req api.V0045OpenapiJobsRequeueQuery) error
 	CreateJobInfo(ctx context.Context, req any) (*int32, error)
 	DeleteJobInfo(ctx context.Context, jobId string) error
 	UpdateJobInfo(ctx context.Context, jobId string, req any) error
@@ -136,41 +134,4 @@ func (c *SlurmClient) ListJobInfo(ctx context.Context) (*api.V0045JobInfoObjectL
 	}
 
 	return &api.V0045JobInfoObjectList{Items: res.JSON200.Jobs}, nil
-}
-
-// RequeueJobInfo requests batch requeue and checks both request and per-job errors.
-func (c *SlurmClient) RequeueJobInfo(ctx context.Context, req api.V0045OpenapiJobsRequeueQuery) error {
-	res, err := c.SlurmV0045PostJobsRequeueWithResponse(ctx, req)
-	if err != nil {
-		return err
-	}
-	if res == nil || res.HTTPResponse == nil {
-		return errors.New("missing requeue response")
-	}
-	var errs []error
-	body := res.JSON200
-	if res.StatusCode() != http.StatusOK {
-		errs = append(errs, apierrors.NewHTTPError(res.StatusCode()))
-		body = res.JSONDefault
-	}
-	if body == nil {
-		return errors.Join(append(errs, errors.New("missing JSON requeue response"))...)
-	}
-	errs = append(errs, getOpenapiErrors(body.Errors)...)
-	if body.Status == nil && len(errs) == 0 {
-		return errors.New("missing requeue status")
-	}
-	for _, batch := range body.Status {
-		for _, status := range batch {
-			if status.ErrorCode == nil || *status.ErrorCode == 0 {
-				continue
-			}
-			message := fmt.Sprintf("requeue failed for job %d", ptr.Deref(status.JobId, 0))
-			if status.Error != nil && *status.Error != "" {
-				message = *status.Error
-			}
-			errs = append(errs, &apierrors.SlurmError{Number: *status.ErrorCode, Source: "jobs/requeue", Message: message, Description: ptr.Deref(status.Why, "")})
-		}
-	}
-	return errors.Join(errs...)
 }

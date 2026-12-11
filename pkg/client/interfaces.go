@@ -7,7 +7,6 @@ package client
 import (
 	"context"
 
-	apiv0045 "github.com/SlinkyProject/slurm-client/api/v0045"
 	"github.com/SlinkyProject/slurm-client/pkg/cache"
 	"github.com/SlinkyProject/slurm-client/pkg/client/token"
 	"github.com/SlinkyProject/slurm-client/pkg/object"
@@ -53,11 +52,6 @@ type Client interface {
 	Reader
 	Writer
 	Informers
-
-	// RequeueJob restarts the selected array task when the job has array task IDs.
-	// Otherwise it uses the numeric JobId, which targets the whole array for a parent ID.
-	// By default it reads back one job record. Array task read-back bypasses the informer cache.
-	RequeueJob(ctx context.Context, job *apiv0045.V0045JobInfo, opts ...RequeueOption) error
 
 	SetServer(server string)
 	GetServer() string
