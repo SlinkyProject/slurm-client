@@ -1,3 +1,11 @@
+## v1.3.1
+
+### Fixed
+
+- Reject a nil or empty name in CreateReservationInfo before creating it.
+- Fix data race in the fake informer startup state.
+- GO-2026-7037 GO-2026-7038 GO-2026-7039 GO-2026-7049 GO-2026-7051 GO-2026-7052.
+
 ## v1.3.0
 
 ### Added
